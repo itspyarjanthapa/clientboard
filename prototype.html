@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClientBoard — App Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0ede8;
+    --border: #e5e1da;
+    --accent: #1a1a1a;
+    --green: #2d6a4f;
+    --green-bg: #d8f3dc;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --blue: #1e40af;
+    --blue-bg: #dbeafe;
+    --text: #1a1a1a;
+    --muted: #888;
+    --muted2: #aaa;
+    --sidebar: #1a1a1a;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; height: 100vh; overflow: hidden; }
+
+  /* LAYOUT */
+  .app { display: flex; height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px; background: var(--sidebar); flex-shrink: 0;
+    display: flex; flex-direction: column;
+    padding: 24px 0;
+  }
+
+  .sidebar-logo {
+    font-family: 'Instrument Serif', serif;
+    text-decoration: none;
+    font-size: 20px; color: #fff;
+    padding: 0 20px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .sidebar-logo span { color: #c8f135; }
+
+  .sidebar-section { padding: 20px 12px 8px; font-size: 10px; letter-spacing: 2px; color: rgba(255,255,255,0.3); text-transform: uppercase; }
+
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; color: rgba(255,255,255,0.5);
+    cursor: pointer; transition: all 0.15s;
+    border-radius: 0; font-size: 13px;
+  }
+  .sidebar-item:hover { color: #fff; background: rgba(255,255,255,0.05); }
+  .sidebar-item.active { color: #fff; background: rgba(255,255,255,0.1); }
+  .sidebar-item .icon { font-size: 15px; width: 20px; text-align: center; }
+
+  .sidebar-bottom { margin-top: auto; padding: 20px 12px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* TOPBAR */
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 16px 32px; display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .topbar-title { font-size: 16px; font-weight: 500; }
+  .topbar-right { display: flex; gap: 12px; align-items: center; }
+
+  .btn {
+    padding: 8px 18px; border-radius: 8px; font-size: 13px;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; border: none;
+    font-weight: 500; transition: all 0.15s;
+  }
+  .btn-dark { background: var(--accent); color: #fff; }
+  .btn-dark:hover { opacity: 0.85; }
+  .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { background: var(--surface2); }
+
+  /* CONTENT */
+  .content { flex: 1; overflow-y: auto; padding: 32px; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* STATS ROW */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px 24px;
+  }
+  .stat-label-sm { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .stat-value { font-family: 'Instrument Serif', serif; font-size: 36px; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .stat-up { color: var(--green); }
+
+  /* TABLE */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .card-header {
+    padding: 18px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title { font-size: 14px; font-weight: 500; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; padding: 12px 24px;
+    font-size: 11px; color: var(--muted); font-weight: 500;
+    letter-spacing: 0.5px; text-transform: uppercase;
+    background: var(--surface2); border-bottom: 1px solid var(--border);
+  }
+  td { padding: 14px 24px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); cursor: pointer; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 500;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); }
+  .badge-gray { background: var(--surface2); color: var(--muted); }
+
+  .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  .progress-mini { display: flex; align-items: center; gap: 10px; }
+  .progress-mini-bar { flex: 1; height: 5px; background: var(--border); border-radius: 100px; overflow: hidden; }
+  .progress-mini-fill { height: 100%; border-radius: 100px; background: var(--accent); }
+  .progress-mini-label { font-size: 12px; color: var(--muted); width: 28px; text-align: right; }
+
+  /* PORTAL VIEW */
+  .portal-wrapper {
+    max-width: 680px; margin: 0 auto;
+  }
+
+  .portal-header {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 32px; margin-bottom: 20px;
+  }
+
+  .portal-agency { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  .agency-logo {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .agency-name { font-weight: 500; font-size: 15px; }
+  .agency-sub { font-size: 12px; color: var(--muted); }
+
+  .portal-welcome h2 { font-family: 'Instrument Serif', serif; font-size: 28px; margin-bottom: 8px; }
+  .portal-welcome p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+  .portal-progress { margin-top: 24px; }
+  .portal-progress-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 10px; }
+  .portal-progress-top span:last-child { font-weight: 500; color: var(--green); }
+  .big-bar { height: 8px; background: var(--border); border-radius: 100px; overflow: hidden; }
+  .big-fill { height: 100%; border-radius: 100px; background: #1a1a1a; transition: width 0.5s ease; }
+
+  .steps-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .step-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px;
+    display: flex; align-items: center; gap: 16px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .step-item:hover:not(.completed) { border-color: var(--accent); }
+  .step-item.completed { background: #f8fff9; border-color: #b7e4c7; }
+  .step-item.locked { opacity: 0.4; cursor: not-allowed; }
+
+  .step-check {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; flex-shrink: 0; transition: all 0.2s;
+    font-weight: 700;
+  }
+  .step-item.completed .step-check {
+    background: var(--green); border-color: var(--green); color: #fff;
+  }
+  .step-item.active-step .step-check {
+    border-color: var(--accent);
+  }
+
+  .step-info { flex: 1; }
+  .step-name { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+  .step-desc { font-size: 12px; color: var(--muted); }
+
+  .step-action {
+    font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--surface2); padding: 6px 14px;
+    border-radius: 6px; white-space: nowrap;
+  }
+  .step-item.completed .step-action { color: var(--green); background: var(--green-bg); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5); z-index: 999;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 16px;
+    width: 480px; padding: 32px;
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn { from { opacity: 0; transform: scale(0.96) translateY(10px); } to { opacity: 1; transform: none; } }
+  .modal-title { font-size: 18px; font-weight: 500; margin-bottom: 8px; }
+  .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; display: block; letter-spacing: 0.3px; }
+  .form-input {
+    width: 100%; padding: 10px 14px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px;
+    outline: none; transition: border-color 0.2s;
+    background: var(--surface);
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  /* TEMPLATE BUILDER */
+  .builder-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .template-list { display: flex; flex-direction: column; gap: 10px; }
+  .template-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: grab;
+  }
+  .template-item:hover { border-color: var(--accent); background: var(--surface); }
+  .t-icon { font-size: 20px; }
+  .t-name { font-size: 13px; font-weight: 500; }
+  .t-desc { font-size: 11px; color: var(--muted); }
+
+  .drop-zone {
+    background: var(--surface); border: 2px dashed var(--border);
+    border-radius: 12px; padding: 24px;
+    min-height: 300px;
+  }
+  .drop-hint { text-align: center; color: var(--muted2); font-size: 13px; padding: 40px 0; }
+
+  .added-step {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 8px;
+  }
+  .drag-handle { color: var(--muted2); cursor: grab; font-size: 16px; }
+  .remove-step { margin-left: auto; color: var(--muted2); cursor: pointer; font-size: 18px; }
+  .remove-step:hover { color: #e53e3e; }
+
+  /* NOTIFICATION */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--accent); color: #fff;
+    padding: 12px 20px; border-radius: 10px;
+    font-size: 13px; font-weight: 500;
+    opacity: 0; transform: translateY(8px);
+    transition: all 0.3s; pointer-events: none; z-index: 9999;
+  }
+  .toast.show { opacity: 1; transform: none; }
+
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; cursor: pointer;
+  }
+
+  .tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 24px; }
+  .tab {
+    padding: 7px 18px; border-radius: 7px; font-size: 13px;
+    cursor: pointer; color: var(--muted); transition: all 0.15s;
+  }
+  .tab.active { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <a href="index.html" class="sidebar-logo">Client<span>Board</span></a>
+    <div class="sidebar-section">Main</div>
+    <div class="sidebar-item active" onclick="showView('dashboard', this)">
+      <span class="icon">▦</span> Dashboard
+    </div>
+    <div class="sidebar-item" onclick="showView('clients', this)">
+      <span class="icon">👥</span> Clients
+    </div>
+    <div class="sidebar-item" onclick="showView('portal', this)">
+      <span class="icon">🔗</span> Client Portal
+    </div>
+    <div class="sidebar-section">Setup</div>
+    <div class="sidebar-item" onclick="showView('templates', this)">
+      <span class="icon">📋</span> Templates
+    </div>
+    <div class="sidebar-item" onclick="showView('settings', this)">
+      <span class="icon">⚙️</span> Settings
+    </div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-item">
+        <span class="icon">🏢</span> Bloom Digital
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-right">
+        <button class="btn btn-outline" onclick="openModal()">+ New Client</button>
+        <button class="btn btn-dark" onclick="showView('portal', document.querySelector('[onclick*=portal]'))">View as Client</button>
+        <div class="avatar">👩</div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- DASHBOARD VIEW -->
+      <div class="view active" id="view-dashboard">
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label-sm">Active Onboardings</div>
+            <div class="stat-value">8</div>
+            <div class="stat-sub stat-up">↑ 3 this week</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label-sm">Completed (30 days)</div>
+            <div class="stat-value">12</div>
+            <div class="stat-sub stat-up">↑ 2 vs last month</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label-sm">Avg. Completion Time</div>
+            <div class="stat-value">2.1d</div>
+            <div class="stat-sub stat-up">↓ was 8 days</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label-sm">Pending Actions</div>
+            <div class="stat-value">3</div>
+            <div class="stat-sub" style="color: var(--amber);">Needs attention</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Active Client Onboardings</div>
+            <button class="btn btn-outline" onclick="openModal()">+ Add client</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Industry</th>
+                <th>Progress</th>
+                <th>Status</th>
+                <th>Last activity</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr onclick="showView('portal', document.querySelector('[onclick*=portal]'))">
+                <td><strong>Nova Marketing</strong></td>
+                <td>E-commerce</td>
+                <td>
+                  <div class="progress-mini">
+                    <div class="progress-mini-bar"><div class="progress-mini-fill" style="width:65%"></div></div>
+                    <div class="progress-mini-label">65%</div>
+                  </div>
+                </td>
+                <td><span class="badge badge-amber">In progress</span></td>
+                <td style="color:var(--muted)">2 hours ago</td>
+              </tr>
+              <tr>
+                <td><strong>Sunrise Eats</strong></td>
+                <td>Restaurant</td>
+                <td>
+                  <div class="progress-mini">
+                    <div class="progress-mini-bar"><div class="progress-mini-fill" style="width:100%"></div></div>
+                    <div class="progress-mini-label">100%</div>
+                  </div>
+                </td>
+                <td><span class="badge badge-green">Complete</span></td>
+                <td style="color:var(--muted)">Yesterday</td>
+              </tr>
+              <tr>
+                <td><strong>Lux Interior Co.</strong></td>
+                <td>Interior Design</td>
+                <td>
+                  <div class="progress-mini">
+                    <div class="progress-mini-bar"><div class="progress-mini-fill" style="width:30%"></div></div>
+                    <div class="progress-mini-label">30%</div>
+                  </div>
+                </td>
+                <td><span class="badge badge-amber">Waiting</span></td>
+                <td style="color:var(--muted)">3 days ago</td>
+              </tr>
+              <tr>
+                <td><strong>FitFlow App</strong></td>
+                <td>Health & Fitness</td>
+                <td>
+                  <div class="progress-mini">
+                    <div class="progress-mini-bar"><div class="progress-mini-fill" style="width:10%"></div></div>
+                    <div class="progress-mini-label">10%</div>
+                  </div>
+                </td>
+                <td><span class="badge badge-blue">Just started</span></td>
+                <td style="color:var(--muted)">Today</td>
+              </tr>
+              <tr>
+                <td><strong>Ember Coffee</strong></td>
+                <td>F&B</td>
+                <td>
+                  <div class="progress-mini">
+                    <div class="progress-mini-bar"><div class="progress-mini-fill" style="width:80%"></div></div>
+                    <div class="progress-mini-label">80%</div>
+                  </div>
+                </td>
+                <td><span class="badge badge-amber">In progress</span></td>
+                <td style="color:var(--muted)">1 day ago</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CLIENTS VIEW -->
+      <div class="view" id="view-clients">
+        <div class="tabs">
+          <div class="tab active">All clients</div>
+          <div class="tab">In progress</div>
+          <div class="tab">Completed</div>
+          <div class="tab">Stalled</div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">All Clients (8)</div>
+            <button class="btn btn-dark" onclick="openModal()">+ New client portal</button>
+          </div>
+          <table>
+            <thead><tr><th>Client name</th><th>Contact</th><th>Template used</th><th>Progress</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr onclick="showView('portal', document.querySelector('[onclick*=portal]'))">
+                <td><strong>Nova Marketing</strong></td><td style="color:var(--muted)">james@novamarketing.com</td><td>Agency Standard</td>
+                <td><div class="progress-mini"><div class="progress-mini-bar"><div class="progress-mini-fill" style="width:65%"></div></div><div class="progress-mini-label">65%</div></div></td>
+                <td><span class="badge badge-amber">In progress</span></td>
+              </tr>
+              <tr><td><strong>Sunrise Eats</strong></td><td style="color:var(--muted)">hello@sunriseeats.co</td><td>Agency Standard</td>
+                <td><div class="progress-mini"><div class="progress-mini-bar"><div class="progress-mini-fill" style="width:100%"></div></div><div class="progress-mini-label">100%</div></div></td>
+                <td><span class="badge badge-green">Complete</span></td>
+              </tr>
+              <tr><td><strong>Lux Interior Co.</strong></td><td style="color:var(--muted)">info@luxinterior.com</td><td>Agency Standard</td>
+                <td><div class="progress-mini"><div class="progress-mini-bar"><div class="progress-mini-fill" style="width:30%"></div></div><div class="progress-mini-label">30%</div></div></td>
+                <td><span class="badge badge-amber">Waiting</span></td>
+              </tr>
+              <tr><td><strong>FitFlow App</strong></td><td style="color:var(--muted)">dan@fitflow.io</td><td>SaaS Startup</td>
+                <td><div class="progress-mini"><div class="progress-mini-bar"><div class="progress-mini-fill" style="width:10%"></div></div><div class="progress-mini-label">10%</div></div></td>
+                <td><span class="badge badge-blue">Just started</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CLIENT PORTAL VIEW -->
+      <div class="view" id="view-portal">
+        <div class="portal-wrapper">
+          <div class="portal-header">
+            <div class="portal-agency">
+              <div class="agency-logo">🌸</div>
+              <div>
+                <div class="agency-name">Bloom Digital Agency</div>
+                <div class="agency-sub">Your onboarding portal</div>
+              </div>
+            </div>
+            <div class="portal-welcome">
+              <h2>Welcome, Nova Marketing 👋</h2>
+              <p>Complete the steps below so we can get your campaigns live as soon as possible. Most clients finish in under 48 hours.</p>
+            </div>
+            <div class="portal-progress">
+              <div class="portal-progress-top">
+                <span>Onboarding progress</span>
+                <span id="progress-label">4 of 6 steps complete</span>
+              </div>
+              <div class="big-bar"><div class="big-fill" id="big-fill" style="width:67%"></div></div>
+            </div>
+          </div>
+
+          <div class="steps-list" id="steps-list">
+            <div class="step-item completed">
+              <div class="step-check">✓</div>
+              <div class="step-info">
+                <div class="step-name">Brand questionnaire</div>
+                <div class="step-desc">Tell us about your brand, goals, and target audience</div>
+              </div>
+              <div class="step-action">Completed</div>
+            </div>
+            <div class="step-item completed">
+              <div class="step-check">✓</div>
+              <div class="step-info">
+                <div class="step-name">Upload brand assets</div>
+                <div class="step-desc">Logo, brand guidelines, product photos</div>
+              </div>
+              <div class="step-action">Completed</div>
+            </div>
+            <div class="step-item completed">
+              <div class="step-check">✓</div>
+              <div class="step-info">
+                <div class="step-name">Sign service agreement</div>
+                <div class="step-desc">Review and sign your contract electronically</div>
+              </div>
+              <div class="step-action">Completed</div>
+            </div>
+            <div class="step-item completed">
+              <div class="step-check">✓</div>
+              <div class="step-info">
+                <div class="step-name">Connect Google Analytics</div>
+                <div class="step-desc">Grant read access so we can track performance</div>
+              </div>
+              <div class="step-action">Completed</div>
+            </div>
+            <div class="step-item active-step" onclick="completeStep(this, 4)">
+              <div class="step-check"></div>
+              <div class="step-info">
+                <div class="step-name">Grant Google Ads access</div>
+                <div class="step-desc">Add hello@bloomdigital.com as account manager</div>
+              </div>
+              <div class="step-action">Start →</div>
+            </div>
+            <div class="step-item locked">
+              <div class="step-check"></div>
+              <div class="step-info">
+                <div class="step-name">Connect Facebook Business Manager</div>
+                <div class="step-desc">Invite our team to your Business Manager account</div>
+              </div>
+              <div class="step-action">Locked</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEMPLATES VIEW -->
+      <div class="view" id="view-templates">
+        <div class="two-col" style="margin-bottom: 24px;">
+          <div class="card" style="padding: 20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+              <div style="font-weight:500">My Templates</div>
+              <button class="btn btn-dark" style="font-size:12px; padding: 6px 14px;">+ New</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="added-step" style="cursor:pointer; border-color: var(--accent);">
+                <span>📋</span>
+                <div><div style="font-size:13px;font-weight:500">Agency Standard</div><div style="font-size:11px;color:var(--muted)">6 steps • Used 12x</div></div>
+                <span style="margin-left:auto;font-size:12px;color:var(--muted)">Active →</span>
+              </div>
+              <div class="added-step" style="cursor:pointer;">
+                <span>🚀</span>
+                <div><div style="font-size:13px;font-weight:500">SaaS Startup</div><div style="font-size:11px;color:var(--muted)">4 steps • Used 3x</div></div>
+                <span style="margin-left:auto;font-size:12px;color:var(--muted)">Edit →</span>
+              </div>
+              <div class="added-step" style="cursor:pointer;">
+                <span>🛍️</span>
+                <div><div style="font-size:13px;font-weight:500">E-commerce Brand</div><div style="font-size:11px;color:var(--muted)">5 steps • Used 5x</div></div>
+                <span style="margin-left:auto;font-size:12px;color:var(--muted)">Edit →</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="padding: 20px;">
+            <div style="font-weight:500; margin-bottom:16px;">Template Builder — Agency Standard</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="added-step"><span class="drag-handle">⠿</span><span>📝</span><div><div style="font-size:13px;font-weight:500">Brand questionnaire</div></div><span class="remove-step" onclick="removeStep(this)">×</span></div>
+              <div class="added-step"><span class="drag-handle">⠿</span><span>📁</span><div><div style="font-size:13px;font-weight:500">Upload brand assets</div></div><span class="remove-step" onclick="removeStep(this)">×</span></div>
+              <div class="added-step"><span class="drag-handle">⠿</span><span>✍️</span><div><div style="font-size:13px;font-weight:500">Sign service agreement</div></div><span class="remove-step" onclick="removeStep(this)">×</span></div>
+              <div class="added-step"><span class="drag-handle">⠿</span><span>📊</span><div><div style="font-size:13px;font-weight:500">Connect Google Analytics</div></div><span class="remove-step" onclick="removeStep(this)">×</span></div>
+              <div class="added-step"><span class="drag-handle">⠿</span><span>📣</span><div><div style="font-size:13px;font-weight:500">Grant Google Ads access</div></div><span class="remove-step" onclick="removeStep(this)">×</span></div>
+            </div>
+            <div style="margin-top:12px;padding:12px;background:var(--surface2);border-radius:8px;font-size:12px;color:var(--muted);text-align:center;cursor:pointer" onclick="showToast('Step added!')">
+              + Add step block
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS VIEW -->
+      <div class="view" id="view-settings">
+        <div class="card" style="max-width: 560px; padding: 32px;">
+          <div style="font-size:16px; font-weight:500; margin-bottom:24px;">Agency Settings</div>
+          <div class="form-group">
+            <label class="form-label">Agency name</label>
+            <input class="form-input" value="Bloom Digital Agency">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Contact email</label>
+            <input class="form-input" value="hello@bloomdigital.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Portal accent color</label>
+            <input class="form-input" value="#1a1a1a">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Auto-reminder delay</label>
+            <input class="form-input" value="48 hours">
+          </div>
+          <button class="btn btn-dark" style="margin-top:8px;" onclick="showToast('Settings saved!')">Save changes</button>
+        </div>
+      </div>
+
+    </div><!-- end content -->
+  </div><!-- end main -->
+</div><!-- end app -->
+
+<!-- NEW CLIENT MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title">Create client portal</div>
+    <div class="modal-sub">A branded onboarding portal will be created and a link sent to your client instantly.</div>
+    <div class="form-group">
+      <label class="form-label">Client / Company name</label>
+      <input class="form-input" placeholder="e.g. Nova Marketing">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Client email</label>
+      <input class="form-input" placeholder="james@novamarketing.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Onboarding template</label>
+      <select class="form-input">
+        <option>Agency Standard (6 steps)</option>
+        <option>SaaS Startup (4 steps)</option>
+        <option>E-commerce Brand (5 steps)</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-dark" onclick="createClient()">🚀 Send portal link</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const titles = {
+    dashboard: 'Dashboard',
+    clients: 'Clients',
+    portal: 'Client Portal — Nova Marketing',
+    templates: 'Templates',
+    settings: 'Settings'
+  };
+
+  function showView(name, el) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    if (el) el.classList.add('active');
+    document.getElementById('topbar-title').textContent = titles[name] || name;
+  }
+
+  function openModal() { document.getElementById('modal').classList.add('open'); }
+  function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+  function createClient() {
+    closeModal();
+    showToast('✅ Portal created & link sent!');
+  }
+
+  let completed = 4;
+  const total = 6;
+
+  function completeStep(el, idx) {
+    if (el.classList.contains('completed') || el.classList.contains('locked')) return;
+    el.classList.add('completed');
+    el.querySelector('.step-check').textContent = '✓';
+    el.querySelector('.step-action').textContent = 'Completed';
+    completed++;
+    // unlock next
+    const steps = document.querySelectorAll('.step-item');
+    if (steps[idx + 1]) {
+      steps[idx + 1].classList.remove('locked');
+      steps[idx + 1].querySelector('.step-action').textContent = 'Start →';
+      steps[idx + 1].setAttribute('onclick', `completeStep(this, ${idx + 1})`);
+    }
+    const pct = Math.round((completed / total) * 100);
+    document.getElementById('big-fill').style.width = pct + '%';
+    document.getElementById('progress-label').textContent = `${completed} of ${total} steps complete`;
+    if (completed === total) showToast('🎉 Onboarding complete!');
+    else showToast('Step completed!');
+  }
+
+  function removeStep(btn) {
+    btn.closest('.added-step').remove();
+    showToast('Step removed');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+</script>
+</body>
+</html>
